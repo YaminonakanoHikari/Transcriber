@@ -16,8 +16,8 @@ def get_transcriber():
 class JobSerializer(serializers.ModelSerializer):
     class Meta:
         model = TranscriptionJob
-        fields = ("id", "file", "status", "text", "error", "created_at")
-        read_only_fields = ("status", "text", "error", "created_at")
+        fields = ("id", "file", "status", "text", "segments", "error", "created_at")
+        read_only_fields = ("status", "text", "segments", "error", "created_at")
 
 
 class JobViewSet(mixins.CreateModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
@@ -28,7 +28,16 @@ class JobViewSet(mixins.CreateModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
         job = serializer.save()
         try:
             result = get_transcriber().transcribe(job.file.path)
-            job.text = " ".join(s.text for s in result.segments)
+            job.segments = [
+                {
+                    "start": round(s.start, 1),
+                    "end": round(s.end, 1),
+                    "speaker": getattr(s, "speaker", None),
+                    "text": s.text.strip(),
+                }
+                for s in result.segments
+            ]
+            job.text = " ".join(x["text"] for x in job.segments)
             job.status = TranscriptionJob.Status.DONE
         except Exception as e:  # noqa: BLE001
             job.error = str(e)
