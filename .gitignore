@@ -10,3 +10,9 @@ output/
 *.ovpn
 *.cer
 *.pfx
+*.mp4
+konf*
+out_*/
+*.mp4
+konf*
+out_*/

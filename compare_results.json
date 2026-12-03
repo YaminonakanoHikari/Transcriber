@@ -1,0 +1,22 @@
+[
+  {
+    "load_s": 1.8051553999976022,
+    "asr_s": 49.07229250000091,
+    "audio_s": 741.5,
+    "engine": "gigaam",
+    "ram_peak_mb": 889,
+    "cpu_avg_pct": 49,
+    "label": "GigaAM-v3 (stt-ru)",
+    "speed_x": 15.11
+  },
+  {
+    "load_s": 5.130188300012378,
+    "asr_s": 358.82982540001103,
+    "audio_s": 741.5,
+    "engine": "whisper",
+    "ram_peak_mb": 1830,
+    "cpu_avg_pct": 24,
+    "label": "Whisper large-v3-turbo",
+    "speed_x": 2.07
+  }
+]
