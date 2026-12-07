@@ -9,6 +9,8 @@ class TranscriptionJob(models.Model):
         FAILED = "failed", "Ошибка"
 
     file = models.FileField(upload_to="uploads/")
+    diarize = models.BooleanField(default=True)
+    speakers = models.PositiveSmallIntegerField(null=True, blank=True)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
     text = models.TextField(blank=True)
     segments = models.JSONField(default=list, blank=True)

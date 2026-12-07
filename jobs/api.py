@@ -9,8 +9,8 @@ class JobSerializer(serializers.ModelSerializer):
     class Meta:
         model = TranscriptionJob
         fields = (
-            "id", "file", "status", "queue_position", "text", "segments",
-            "error", "created_at", "started_at", "finished_at",
+            "id", "file", "diarize", "speakers", "status", "queue_position",
+            "text", "segments", "error", "created_at", "started_at", "finished_at",
         )
         read_only_fields = (
             "status", "text", "segments", "error",
