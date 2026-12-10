@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 
 
@@ -8,6 +9,13 @@ class TranscriptionJob(models.Model):
         DONE = "done", "Готово"
         FAILED = "failed", "Ошибка"
 
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="jobs",
+    )
     file = models.FileField(upload_to="uploads/")
     diarize = models.BooleanField(default=True)
     speakers = models.PositiveSmallIntegerField(null=True, blank=True)
