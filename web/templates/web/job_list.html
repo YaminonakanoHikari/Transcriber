@@ -1,0 +1,28 @@
+{% extends "web/base.html" %}
+{% block title %}История{% endblock %}
+{% block head %}
+<style>
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:10px 8px; border-top:1px solid var(--border); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>История записей</h1>
+  {% if jobs %}
+  <table>
+    <tr><th>№</th><th>Файл</th><th>Статус</th><th>Загружено</th></tr>
+    {% for job in jobs %}
+    <tr>
+      <td><a href="{% url 'job_detail' job.id %}">{{ job.id }}</a></td>
+      <td>{{ job.file.name|cut:"uploads/" }}</td>
+      <td>{{ job.get_status_display }}</td>
+      <td>{{ job.created_at|date:"d.m.Y H:i" }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="hint">Записей пока нет. <a href="{% url 'upload' %}">Загрузить первую</a></p>
+  {% endif %}
+</div>
+{% endblock %}

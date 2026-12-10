@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     'rest_framework.authtoken',
     'drf_spectacular',
     'jobs',
+    'web',
 ]
 
 MIDDLEWARE = [
@@ -112,5 +113,6 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "0.1.0",
 }
 
-LOGIN_REDIRECT_URL = "/api/jobs/"
-LOGOUT_REDIRECT_URL = "/api-auth/login/"
+LOGIN_URL = "/login/"
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "/login/"

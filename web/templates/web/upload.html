@@ -1,0 +1,19 @@
+{% extends "web/base.html" %}
+{% block title %}Загрузка записи{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Загрузка записи</h1>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <label for="{{ form.file.id_for_label }}">{{ form.file.label }}</label>
+    {{ form.file }}
+    {{ form.file.errors }}
+    <p class="hint">Форматы: MP3, WAV, OGG, M4A, AAC, FLAC, OPUS, MP4, MKV, MOV, WEBM.</p>
+    <p class="check">{{ form.diarize }}<label for="{{ form.diarize.id_for_label }}">{{ form.diarize.label }}</label></p>
+    <label for="{{ form.speakers.id_for_label }}">{{ form.speakers.label }}</label>
+    {{ form.speakers }}
+    {{ form.speakers.errors }}
+    <p><button type="submit">Отправить на распознавание</button></p>
+  </form>
+</div>
+{% endblock %}

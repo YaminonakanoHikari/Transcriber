@@ -1,0 +1,60 @@
+{% extends "web/base.html" %}
+{% block title %}Задание №{{ job.id }}{% endblock %}
+{% block head %}
+{% if active %}<meta http-equiv="refresh" content="5">{% endif %}
+<style>
+  .status { display:inline-block; padding:2px 10px; border-radius:999px;
+            font-size:14px; background:#eef1f6; }
+  .status-done { background:#e8f5ee; color:var(--ok); }
+  .status-failed { background:#fdecea; color:var(--err); }
+  .turn { padding:12px 0; border-top:1px solid var(--border); }
+  .who { font-weight:600; }
+  .t { color:var(--accent); cursor:pointer; margin-left:8px; font-size:14px; }
+  audio { width:100%; margin:12px 0; }
+  .exports a { margin-right:14px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Задание №{{ job.id }}</h1>
+  <p>
+    {{ job.file.name|cut:"uploads/" }} ·
+    <span class="status status-{{ job.status }}">{{ job.get_status_display }}</span>
+    {% if position %} · номер в очереди: {{ position }}{% endif %}
+  </p>
+  {% if active %}<p class="hint">Страница обновляется сама каждые 5 секунд.</p>{% endif %}
+  {% if job.status == "failed" %}<p style="color:var(--err)">{{ job.error }}</p>{% endif %}
+
+  <audio id="player" controls src="{{ job.file.url }}"></audio>
+
+  {% if job.status == "done" %}
+    <p class="exports">Скачать:
+      <a href="/api/jobs/{{ job.id }}/export/?type=txt">TXT</a>
+      <a href="/api/jobs/{{ job.id }}/export/?type=md">Markdown</a>
+      <a href="/api/jobs/{{ job.id }}/export/?type=srt">SRT</a>
+      <a href="/api/jobs/{{ job.id }}/export/?type=vtt">VTT</a>
+      <a href="/api/jobs/{{ job.id }}/export/?type=csv">CSV</a>
+      <a href="/api/jobs/{{ job.id }}/export/?type=json">JSON</a>
+    </p>
+    {% for b in blocks %}
+    <div class="turn">
+      <span class="who">{{ b.speaker|default:"Говорящий" }}</span>
+      <span class="t" data-t="{{ b.start|stringformat:'.1f' }}">{{ b.time }}</span>
+      <div>{{ b.text }}</div>
+    </div>
+    {% empty %}
+    <p class="hint">В записи не найдено речи.</p>
+    {% endfor %}
+  {% endif %}
+</div>
+<p><a href="{% url 'job_list' %}">← К истории</a></p>
+<script>
+  const player = document.getElementById("player");
+  document.querySelectorAll("[data-t]").forEach(function (el) {
+    el.addEventListener("click", function () {
+      player.currentTime = parseFloat(el.dataset.t);
+      player.play();
+    });
+  });
+</script>
+{% endblock %}
