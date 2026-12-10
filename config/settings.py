@@ -133,3 +133,8 @@ MEDIA_URL = "/media/"
 
 MAX_UPLOAD_MB = 2048  # максимальный размер файла, МБ (Вова норм?)
 RETENTION_DAYS = 30   # срок хранения заданий и файлов
+
+REST_FRAMEWORK = {
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 20,
+}

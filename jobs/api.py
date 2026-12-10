@@ -45,10 +45,34 @@ class JobSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(f"Файл больше {settings.MAX_UPLOAD_MB} МБ.")
         return f
 
-
-class JobViewSet(mixins.CreateModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
-    queryset = TranscriptionJob.objects.all()
+class JobListSerializer(JobSerializer):
+    class Meta(JobSerializer.Meta):
+        fields = (
+            "id", "file", "diarize", "speakers", "status", "queue_position",
+            "created_at", "started_at", "finished_at",
+        )
+class JobViewSet(
+    mixins.CreateModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.ListModelMixin,
+    viewsets.GenericViewSet,
+):
     serializer_class = JobSerializer
+
+    def get_queryset(self):
+        qs = TranscriptionJob.objects.order_by("-id")
+        status_param = self.request.query_params.get("status")
+        if status_param:
+            qs = qs.filter(status=status_param)
+        search = self.request.query_params.get("search")
+        if search:
+            qs = qs.filter(file__icontains=search)
+        return qs
+
+    def get_serializer_class(self):
+        if self.action == "list":
+            return JobListSerializer
+        return JobSerializer
 
     @action(detail=True, methods=["get"], url_path="export")
     def export(self, request, pk=None):
