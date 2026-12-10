@@ -1,13 +1,20 @@
 import os
 
 from django.conf import settings
-from rest_framework import mixins, serializers, viewsets
+from django.http import HttpResponse
+from rest_framework import mixins, serializers, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
+
+from . import exporters
 from .models import TranscriptionJob
 
 ALLOWED_EXTENSIONS = {
     ".mp3", ".wav", ".m4a", ".ogg", ".opus", ".flac", ".aac",
-    ".mp4", ".mkv", ".webm", ".mov", ".avi",
+    ".mp4", ".mkv", ".webm", ".mov",
 }
+
+
 class JobSerializer(serializers.ModelSerializer):
     queue_position = serializers.SerializerMethodField()
 
@@ -29,6 +36,7 @@ class JobSerializer(serializers.ModelSerializer):
             status=TranscriptionJob.Status.PENDING, id__lt=obj.id
         ).count()
         return ahead + 1
+
     def validate_file(self, f):
         ext = os.path.splitext(f.name)[1].lower()
         if ext not in ALLOWED_EXTENSIONS:
@@ -37,6 +45,32 @@ class JobSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(f"Файл больше {settings.MAX_UPLOAD_MB} МБ.")
         return f
 
+
 class JobViewSet(mixins.CreateModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     queryset = TranscriptionJob.objects.all()
     serializer_class = JobSerializer
+
+    @action(detail=True, methods=["get"], url_path="export")
+    def export(self, request, pk=None):
+        job = self.get_object()
+        if job.status != TranscriptionJob.Status.DONE:
+            return Response({"detail": "Задание ещё не готово."},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        kind = request.query_params.get("type", "txt").lower()
+        if kind not in exporters.FORMATS:
+            allowed = ", ".join(exporters.FORMATS)
+            return Response({"detail": f"type должен быть одним из: {allowed}"},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        def flag(name):
+            return request.query_params.get(name, "1").lower() not in ("0", "false", "no")
+
+        func, content_type = exporters.FORMATS[kind]
+        content = func(job.segments, timestamps=flag("timestamps"), speakers=flag("speakers"))
+        if kind == "csv":
+            content = "\ufeff" + content  # чтобы Excel правильно показал кириллицу
+
+        response = HttpResponse(content, content_type=f"{content_type}; charset=utf-8")
+        response["Content-Disposition"] = f'attachment; filename="transcript_{job.id}.{kind}"'
+        return response
