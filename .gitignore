@@ -16,3 +16,4 @@ out_*/
 *.mp4
 konf*
 out_*/
+.vscode/
