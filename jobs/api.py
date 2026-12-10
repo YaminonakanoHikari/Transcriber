@@ -5,7 +5,8 @@ from django.http import HttpResponse
 from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
-
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_field
 from . import exporters
 from .models import TranscriptionJob
 
@@ -28,7 +29,7 @@ class JobSerializer(serializers.ModelSerializer):
             "status", "text", "segments", "error",
             "created_at", "started_at", "finished_at",
         )
-
+    @extend_schema_field(serializers.IntegerField(allow_null=True))
     def get_queue_position(self, obj):
         if obj.status != TranscriptionJob.Status.PENDING:
             return None
@@ -73,7 +74,15 @@ class JobViewSet(
         if self.action == "list":
             return JobListSerializer
         return JobSerializer
-
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("type", str, enum=list(exporters.FORMATS),
+                             description="Формат файла"),
+            OpenApiParameter("timestamps", bool, description="Время: 1 или 0, по умолчанию 1"),
+            OpenApiParameter("speakers", bool, description="Имена говорящих: 1 или 0, по умолчанию 1"),
+        ],
+        responses={200: OpenApiTypes.BINARY},
+    )
     @action(detail=True, methods=["get"], url_path="export")
     def export(self, request, pk=None):
         job = self.get_object()

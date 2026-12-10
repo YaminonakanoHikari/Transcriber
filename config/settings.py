@@ -38,7 +38,8 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
-    'jobs'
+    'jobs',
+    'drf_spectacular',
 ]
 
 MIDDLEWARE = [
@@ -137,4 +138,11 @@ RETENTION_DAYS = 30   # срок хранения заданий и файлов
 REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Сервис транскрибации КРСУ",
+    "DESCRIPTION": "API загрузки записей, очереди заданий и экспорта расшифровок",
+    "VERSION": "0.1.0",
 }
