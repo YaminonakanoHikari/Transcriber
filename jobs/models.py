@@ -26,3 +26,5 @@ class TranscriptionJob(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     started_at = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)
+    original_segments = models.JSONField(default=list, blank=True)
+    edited_at = models.DateTimeField(null=True, blank=True)

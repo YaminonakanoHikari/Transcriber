@@ -2,6 +2,7 @@ import os
 
 from django.conf import settings
 from django.http import HttpResponse
+from django.utils import timezone
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_field
 from rest_framework import generics, mixins, serializers, status, viewsets
@@ -24,11 +25,12 @@ class JobSerializer(serializers.ModelSerializer):
         model = TranscriptionJob
         fields = (
             "id", "file", "diarize", "speakers", "status", "queue_position",
-            "text", "segments", "error", "created_at", "started_at", "finished_at",
+            "text", "segments", "error", "created_at", "started_at",
+            "finished_at", "edited_at",
         )
         read_only_fields = (
             "status", "text", "segments", "error",
-            "created_at", "started_at", "finished_at",
+            "created_at", "started_at", "finished_at", "edited_at",
         )
 
     @extend_schema_field(serializers.IntegerField(allow_null=True))
@@ -55,6 +57,20 @@ class JobListSerializer(JobSerializer):
             "id", "file", "diarize", "speakers", "status", "queue_position",
             "created_at", "started_at", "finished_at",
         )
+
+
+class SegmentEditSerializer(serializers.Serializer):
+    index = serializers.IntegerField(min_value=0)
+    text = serializers.CharField(allow_blank=True, max_length=5000)
+
+
+class JobEditSerializer(serializers.Serializer):
+    speakers = serializers.DictField(
+        child=serializers.CharField(max_length=100),
+        required=False,
+        help_text="Переименование говорящих: {\"Говорящий 1\": \"Иванов И.И.\"}",
+    )
+    segments = SegmentEditSerializer(many=True, required=False)
 
 
 class MeSerializer(serializers.Serializer):
@@ -99,6 +115,39 @@ class JobViewSet(
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
+
+    @extend_schema(request=JobEditSerializer, responses=JobSerializer)
+    @action(detail=True, methods=["post"], url_path="edit")
+    def edit(self, request, pk=None):
+        """Исправить текст реплик и/или переименовать говорящих."""
+        job = self.get_object()
+        if job.status != TranscriptionJob.Status.DONE:
+            return Response({"detail": "Редактировать можно только готовое задание."},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        ser = JobEditSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        data = ser.validated_data
+
+        segments = [dict(s) for s in job.segments]
+        for item in data.get("segments", []):
+            if item["index"] >= len(segments):
+                return Response({"detail": f"Нет реплики с номером {item['index']}."},
+                                status=status.HTTP_400_BAD_REQUEST)
+            segments[item["index"]]["text"] = item["text"].strip()
+
+        renames = {k: v.strip() for k, v in data.get("speakers", {}).items() if v.strip()}
+        for seg in segments:
+            if seg.get("speaker") in renames:
+                seg["speaker"] = renames[seg["speaker"]]
+
+        if not job.original_segments:  # оригинал от модели сохраняем один раз
+            job.original_segments = job.segments
+        job.segments = segments
+        job.text = " ".join(s["text"] for s in segments if s["text"])
+        job.edited_at = timezone.now()
+        job.save()
+        return Response(JobSerializer(job, context={"request": request}).data)
 
     @extend_schema(
         parameters=[

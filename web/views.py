@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 
-from jobs.exporters import fmt_time, merge_by_speaker
+from jobs.exporters import fmt_time
 from jobs.models import TranscriptionJob
 
 from .forms import UploadForm
@@ -40,9 +40,23 @@ def job_list(request):
 def job_detail(request, pk):
     job = get_object_or_404(TranscriptionJob, pk=pk, owner=request.user)
 
-    blocks = merge_by_speaker(job.segments)
-    for b in blocks:
-        b["time"] = fmt_time(b["start"])[:8]
+    original = job.original_segments or []
+    rows = []
+    prev = None
+    for i, seg in enumerate(job.segments):
+        speaker = seg.get("speaker") or "Говорящий"
+        old_text = original[i]["text"] if i < len(original) else seg["text"]
+        rows.append({
+            "i": i,
+            "speaker": speaker,
+            "new_speaker": speaker != prev,
+            "start": seg["start"],
+            "time": fmt_time(seg["start"])[:8],
+            "text": seg["text"],
+            "edited": old_text != seg["text"],
+            "original": old_text,
+        })
+        prev = speaker
 
     position = None
     if job.status == Status.PENDING:
@@ -52,7 +66,7 @@ def job_detail(request, pk):
 
     context = {
         "job": job,
-        "blocks": blocks,
+        "rows": rows,
         "position": position,
         "active": job.status in (Status.PENDING, Status.PROCESSING),
     }

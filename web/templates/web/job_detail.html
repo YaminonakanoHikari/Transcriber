@@ -7,20 +7,27 @@
             font-size:14px; background:#eef1f6; }
   .status-done { background:#e8f5ee; color:var(--ok); }
   .status-failed { background:#fdecea; color:var(--err); }
-  .turn { padding:12px 0; border-top:1px solid var(--border); }
-  .who { font-weight:600; }
-  .t { color:var(--accent); cursor:pointer; margin-left:8px; font-size:14px; }
+  .who-row { margin-top:16px; padding-top:12px; border-top:1px solid var(--border); }
+  .who { font-weight:600; cursor:pointer; }
+  .who:hover { text-decoration:underline; }
+  .line { display:flex; gap:10px; padding:3px 0; align-items:baseline; }
+  .t { color:var(--accent); cursor:pointer; font-size:14px; flex:none; }
+  .txt { flex:1; outline:none; border-radius:4px; padding:1px 4px; }
+  .txt:focus { background:#fffbe6; }
+  .saved { color:var(--ok); font-size:13px; flex:none; }
   audio { width:100%; margin:12px 0; }
   .exports a { margin-right:14px; }
 </style>
 {% endblock %}
 {% block content %}
 <div class="card">
+  {% csrf_token %}
   <h1>Задание №{{ job.id }}</h1>
   <p>
     {{ job.file.name|cut:"uploads/" }} ·
     <span class="status status-{{ job.status }}">{{ job.get_status_display }}</span>
     {% if position %} · номер в очереди: {{ position }}{% endif %}
+    {% if job.edited_at %} · исправлено {{ job.edited_at|date:"d.m.Y H:i" }}{% endif %}
   </p>
   {% if active %}<p class="hint">Страница обновляется сама каждые 5 секунд.</p>{% endif %}
   {% if job.status == "failed" %}<p style="color:var(--err)">{{ job.error }}</p>{% endif %}
@@ -36,24 +43,70 @@
       <a href="/api/jobs/{{ job.id }}/export/?type=csv">CSV</a>
       <a href="/api/jobs/{{ job.id }}/export/?type=json">JSON</a>
     </p>
-    {% for b in blocks %}
-    <div class="turn">
-      <span class="who">{{ b.speaker|default:"Говорящий" }}</span>
-      <span class="t" data-t="{{ b.start|stringformat:'.1f' }}">{{ b.time }}</span>
-      <div>{{ b.text }}</div>
-    </div>
+    <p class="hint">Нажмите на текст, чтобы исправить его (Enter или клик в сторону сохраняет).
+      Нажмите на имя говорящего, чтобы переименовать. Нажмите на время, чтобы перемотать запись.</p>
+    {% for r in rows %}
+      {% if r.new_speaker %}
+      <div class="who-row"><span class="who" data-speaker="{{ r.speaker }}">{{ r.speaker }}</span></div>
+      {% endif %}
+      <div class="line">
+        <span class="t" data-t="{{ r.start|stringformat:'.1f' }}">{{ r.time }}</span>
+        <span class="txt" contenteditable="true" data-i="{{ r.i }}">{{ r.text }}</span>
+        <span class="saved" title="{% if r.edited %}Оригинал: {{ r.original }}{% endif %}">{% if r.edited %}изменено{% endif %}</span>
+      </div>
     {% empty %}
-    <p class="hint">В записи не найдено речи.</p>
+      <p class="hint">В записи не найдено речи.</p>
     {% endfor %}
   {% endif %}
 </div>
 <p><a href="{% url 'job_list' %}">← К истории</a></p>
 <script>
   const player = document.getElementById("player");
+  const csrf = document.querySelector("[name=csrfmiddlewaretoken]").value;
+  const editUrl = "/api/jobs/{{ job.id }}/edit/";
+
   document.querySelectorAll("[data-t]").forEach(function (el) {
     el.addEventListener("click", function () {
       player.currentTime = parseFloat(el.dataset.t);
       player.play();
+    });
+  });
+
+  function send(payload, onOk, onFail) {
+    fetch(editUrl, {
+      method: "POST",
+      headers: {"Content-Type": "application/json", "X-CSRFToken": csrf},
+      body: JSON.stringify(payload),
+    }).then(function (r) { r.ok ? onOk() : onFail(); }).catch(onFail);
+  }
+
+  document.querySelectorAll(".txt").forEach(function (el) {
+    let original = el.textContent.trim();
+    const mark = el.parentElement.querySelector(".saved");
+    el.addEventListener("blur", function () {
+      const text = el.textContent.trim();
+      if (text === original) return;
+      send({segments: [{index: parseInt(el.dataset.i), text: text}]},
+        function () {
+          original = text;
+          mark.textContent = "сохранено";
+          setTimeout(function () { mark.textContent = ""; }, 2000);
+        },
+        function () { mark.textContent = "не удалось сохранить"; });
+    });
+    el.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); el.blur(); }
+    });
+  });
+
+  document.querySelectorAll(".who").forEach(function (el) {
+    el.addEventListener("click", function () {
+      const old = el.dataset.speaker;
+      const name = prompt("Новое имя для «" + old + "»:", old);
+      if (!name || name.trim() === old) return;
+      send({speakers: {[old]: name.trim()}},
+        function () { location.reload(); },
+        function () { alert("Не удалось переименовать"); });
     });
   });
 </script>
