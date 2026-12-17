@@ -43,6 +43,10 @@
       <a href="/api/jobs/{{ job.id }}/export/?type=csv">CSV</a>
       <a href="/api/jobs/{{ job.id }}/export/?type=json">JSON</a>
     </p>
+        <form method="post" action="{% url 'job_apply_terms' job.id %}" style="margin:0 0 8px">
+      {% csrf_token %}
+      <button type="submit" class="link-btn">Применить мой словарь к этой записи</button>
+    </form>
     <p class="hint">Нажмите на текст, чтобы исправить его (Enter или клик в сторону сохраняет).
       Нажмите на имя говорящего, чтобы переименовать. Нажмите на время, чтобы перемотать запись.</p>
     {% for r in rows %}

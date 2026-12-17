@@ -24,3 +24,9 @@ class UploadForm(forms.Form):
         if f.size > settings.MAX_UPLOAD_MB * 1024 * 1024:
             raise forms.ValidationError(f"Файл больше {settings.MAX_UPLOAD_MB} МБ.")
         return f
+
+    
+
+class TermForm(forms.Form):
+    wrong = forms.CharField(label="Как пишет модель", max_length=200)
+    right = forms.CharField(label="Как правильно", max_length=200)

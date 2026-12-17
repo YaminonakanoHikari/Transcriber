@@ -1,0 +1,52 @@
+{% extends "web/base.html" %}
+{% block title %}Словарь терминов{% endblock %}
+{% block head %}
+<style>
+  table { width:100%; border-collapse:collapse; margin-top:16px; }
+  th, td { text-align:left; padding:10px 8px; border-top:1px solid var(--border); }
+  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; }
+  .row > div { flex:1; min-width:200px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Словарь терминов</h1>
+  <p class="hint">Добавьте пары «как модель пишет → как правильно» для фамилий, названий и сокращений.
+    Замена идёт по целым словам, без учёта регистра, и применяется к новым записям.
+    К уже готовой записи её можно применить кнопкой на странице задания.</p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="row">
+      <div>
+        <label for="{{ form.wrong.id_for_label }}">{{ form.wrong.label }}</label>
+        {{ form.wrong }}{{ form.wrong.errors }}
+      </div>
+      <div>
+        <label for="{{ form.right.id_for_label }}">{{ form.right.label }}</label>
+        {{ form.right }}{{ form.right.errors }}
+      </div>
+      <div style="flex:none"><button type="submit">Добавить</button></div>
+    </div>
+  </form>
+
+  {% if items %}
+  <table>
+    <tr><th>Как пишет модель</th><th>Как правильно</th><th></th></tr>
+    {% for t in items %}
+    <tr>
+      <td>{{ t.wrong }}</td>
+      <td>{{ t.right }}</td>
+      <td>
+        <form method="post" action="{% url 'term_delete' t.id %}">
+          {% csrf_token %}
+          <button type="submit" class="link-btn">Удалить</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="hint">Словарь пока пуст.</p>
+  {% endif %}
+</div>
+{% endblock %}

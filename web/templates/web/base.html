@@ -41,6 +41,7 @@
     {% if user.is_authenticated %}
       <a href="{% url 'upload' %}">Загрузить</a>
       <a href="{% url 'job_list' %}">История</a>
+      <a href="{% url 'terms' %}">Словарь</a>
       <span class="hint">{{ user.username }}</span>
       <form method="post" action="{% url 'logout' %}">
         {% csrf_token %}

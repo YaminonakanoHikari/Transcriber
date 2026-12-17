@@ -28,3 +28,18 @@ class TranscriptionJob(models.Model):
     finished_at = models.DateTimeField(null=True, blank=True)
     original_segments = models.JSONField(default=list, blank=True)
     edited_at = models.DateTimeField(null=True, blank=True)
+    
+class Term(models.Model):
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="terms"
+    )
+    wrong = models.CharField("Как пишет модель", max_length=200)
+    right = models.CharField("Как правильно", max_length=200)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("owner", "wrong")
+        ordering = ("wrong",)
+
+    def __str__(self):
+        return f"{self.wrong} → {self.right}"
